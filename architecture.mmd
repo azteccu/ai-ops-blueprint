@@ -1,0 +1,22 @@
+%% IREO Ops Blueprint - request lifecycle
+%% Standalone Mermaid source of the architecture diagram in README.md.
+%% Render with any Mermaid-capable Markdown viewer, or the Mermaid preview in an editor.
+flowchart TB
+    TRIG["Triggers: schedule, webhook, operator"] --> API["Edge API and auth"]
+    SCH["Scheduler: slots and idempotency keys"] --> ORC["Orchestrator: owns run state"]
+    API --> ORC
+    ORC --> PLAN["Planner: task contracts"]
+    PLAN --> Q["Event queue"]
+    Q --> W1["Research and analysis workers"]
+    Q --> W2["Build and content workers"]
+    Q --> W3["QA and verification workers"]
+    W1 --> VER["Verifier: acceptance checks"]
+    W2 --> VER
+    W3 --> VER
+    VER -->|"pass"| LED["Append-only ledger"]
+    VER -->|"fail: requeue"| PLAN
+    W2 --> ART["Artifact storage"]
+    LED --> ST["State store"]
+    ORC --> GATE["Approval gate"]
+    GATE -->|"approved"| DEL["Delivery: publish, file or send"]
+    GATE -->|"held"| OWN["Owner decision"]
